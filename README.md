@@ -17,7 +17,8 @@ Two modes:
 - **Rows of their own** (recommended): the plugin adds a view with your name that stands for the
   collection. Its Latest row is the collection, it wears the collection's artwork, and opening it
   browses the collection. Your real libraries keep their own rows. The view also shows up as a My
-  Media tile and in the sidebar, like any library; users can hide the tile under Home settings.
+  Media tile and in the sidebar, like any library. Clients cannot show the row without the tile:
+  hiding the view under Home settings removes the row as well.
 - **Replace a library's row**: swap an existing library's Latest row for a collection instead.
   Optionally rename it, which renames that library everywhere clients show it while the pick is
   active.
@@ -56,7 +57,8 @@ normal Latest behavior and a warning is logged.
 
 - The "Recently Added in" prefix is the client's own string; the plugin controls only the name
   after it.
-- A standalone view cannot be hidden from the sidebar server-side; clients list every view.
+- A standalone view cannot be made row-only. Clients build tiles, sidebar entries and rows from
+  the same views response, and the only server-side hide (`MyMediaExcludes`) removes all three.
 - Client library pages assume a real library behind a view. Browsing and Latest work against a
   collection; tabs like Genres or Suggestions may come up empty.
 - Needs Jellyfin 12.4 or newer. Because the plugin wraps a server service, a future Jellyfin major
