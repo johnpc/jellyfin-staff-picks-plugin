@@ -42,9 +42,9 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         }
 
         /// <inheritdoc />
-        public Folder? CreateCollectionView(Guid collectionId, string? title)
+        public Folder? CreateCollectionView(Guid collectionId, string? title, User user)
         {
-            if (_libraryManager.GetItemById(collectionId) is not BoxSet boxSet)
+            if (_libraryManager.GetItemById(collectionId) is not BoxSet boxSet || !boxSet.IsVisibleStandalone(user))
             {
                 return null;
             }

@@ -163,7 +163,7 @@ public class StaffPicksUserViewManagerTests
     }
 
     [Fact]
-    public void AppendsAViewPerStandalonePickAndSkipsDuplicatesAndMissingCollections()
+    public void PutsAViewPerStandalonePickFirstAndSkipsDuplicatesAndMissingCollections()
     {
         var movies = new CollectionFolder { Id = Guid.NewGuid(), Name = "Movies" };
         var christmas = Guid.NewGuid();
@@ -180,13 +180,13 @@ public class StaffPicksUserViewManagerTests
         var viewQuery = new UserViewQuery { User = TestItems.User() };
         _inner.GetUserViews(viewQuery).Returns(new Folder[] { movies });
         var synthetic = new UserView { Id = christmas, Name = "Staff Picks" };
-        _children.CreateCollectionView(christmas, "Staff Picks").Returns(synthetic);
-        _children.CreateCollectionView(gone, "Gone").Returns((Folder?)null);
+        _children.CreateCollectionView(christmas, "Staff Picks", viewQuery.User).Returns(synthetic);
+        _children.CreateCollectionView(gone, "Gone", viewQuery.User).Returns((Folder?)null);
 
         var views = Subject().GetUserViews(viewQuery);
 
-        views.Should().Equal(movies, synthetic);
-        _children.Received(1).CreateCollectionView(christmas, Arg.Any<string?>());
+        views.Should().Equal(synthetic, movies);
+        _children.Received(1).CreateCollectionView(christmas, Arg.Any<string?>(), viewQuery.User);
     }
 
     [Fact]

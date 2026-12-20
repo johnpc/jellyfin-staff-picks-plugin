@@ -25,8 +25,9 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         /// </summary>
         /// <param name="collectionId">The box set id.</param>
         /// <param name="title">The view name; null or blank uses the collection's own name.</param>
-        /// <returns>The view, or null when the collection does not exist.</returns>
-        Folder? CreateCollectionView(Guid collectionId, string? title);
+        /// <param name="user">The user the views are for.</param>
+        /// <returns>The view, or null when the collection does not exist or the user may not see it.</returns>
+        Folder? CreateCollectionView(Guid collectionId, string? title, User user);
 
         /// <summary>
         /// Gets whether a user has played an item.

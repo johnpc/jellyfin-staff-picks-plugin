@@ -46,6 +46,7 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         /// <inheritdoc />
         public Folder[] GetUserViews(UserViewQuery query)
         {
+            ArgumentNullException.ThrowIfNull(query);
             var views = _inner.GetUserViews(query);
             var configuration = _configuration();
             if (configuration.Picks.Length == 0)
@@ -53,15 +54,9 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
                 return views;
             }
 
+            // Standalone picks go first: they are the featured rows, and clients lay out tiles and
+            // "Recently Added in" rows in the order views arrive.
             var result = new List<Folder>(views.Length + configuration.Picks.Length);
-            foreach (var view in views)
-            {
-                var pick = configuration.FindPick(view.Id);
-                result.Add(pick is { IsStandalone: false } && !string.IsNullOrWhiteSpace(pick.Title)
-                    ? FolderCopy.Renamed(view, pick.Title.Trim())
-                    : view);
-            }
-
             foreach (var (pick, collectionId) in configuration.StandalonePicks())
             {
                 if (result.Exists(v => v.Id == collectionId))
@@ -69,14 +64,27 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
                     continue;
                 }
 
-                var view = _children.CreateCollectionView(collectionId, pick.Title);
+                var view = query.User is null ? null : _children.CreateCollectionView(collectionId, pick.Title, query.User);
                 if (view is null)
                 {
-                    _logger.LogWarning("Staff Picks: standalone collection {CollectionId} no longer exists; skipping its view", collectionId);
+                    _logger.LogDebug("Staff Picks: standalone collection {CollectionId} is missing or not visible to this user; skipping its view", collectionId);
                     continue;
                 }
 
                 result.Add(view);
+            }
+
+            foreach (var view in views)
+            {
+                if (result.Exists(v => v.Id == view.Id))
+                {
+                    continue;
+                }
+
+                var pick = configuration.FindPick(view.Id);
+                result.Add(pick is { IsStandalone: false } && !string.IsNullOrWhiteSpace(pick.Title)
+                    ? FolderCopy.Renamed(view, pick.Title.Trim())
+                    : view);
             }
 
             return result.ToArray();
