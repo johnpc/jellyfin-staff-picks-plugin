@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Validate manifest.json
+      run: python3 scripts/validate-manifest.py
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Restore dependencies
+      run: dotnet restore jellyfin-staff-picks-plugin.sln
+
+    - name: Check formatting
+      run: dotnet format jellyfin-staff-picks-plugin.sln --verify-no-changes
+
+    - name: Build (strict — catches deprecated APIs, unused vars, naming violations)
+      run: dotnet build jellyfin-staff-picks-plugin.sln --configuration Release --no-restore /p:TreatWarningsAsErrors=true
+
+    - name: Run unit tests with coverage
+      run: |
+        dotnet test Jellyfin.Plugin.StaffPicks.Tests/Jellyfin.Plugin.StaffPicks.Tests.csproj \
+          --configuration Release \
+          --no-build \
+          /p:CollectCoverage=true \
+          /p:CoverletOutputFormat=json \
+          /p:CoverletOutput=../coverage/coverage.json \
+          /p:Include="[Jellyfin.Plugin.StaffPicks]*" \
+          /p:ThresholdType=line \
+          /p:Threshold=80
+
+    - name: CRAP score check
+      run: bash scripts/check-crap.sh coverage/coverage.json
+
+    - name: Line count check
+      run: bash scripts/check-line-count.sh 250

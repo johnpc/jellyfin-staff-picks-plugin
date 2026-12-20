@@ -1,0 +1,22 @@
+---
+name: "Staff Picks"
+guid: "37fa54ba-4761-47a1-b417-3a94a67f42dd"
+version: "0.0.0.1"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Replace any library's Latest home row with a collection of your choosing, on every client."
+description: >
+  Staff Picks lets a Jellyfin admin swap the "Latest <Library>" home-screen row for the contents of a
+  collection (for example a Christmas movies collection in December). It works by answering the
+  server's own Latest Media query, so every client that shows that row (web, Android TV, iOS, Roku,
+  third-party apps) shows the picks with no client changes, no browser injection, and no placeholder
+  libraries. Installing the plugin changes nothing until a library is mapped in the dashboard;
+  unmapped libraries keep their normal Latest row.
+category: "General"
+owner: "johnpc"
+artifacts:
+  - "Jellyfin.Plugin.StaffPicks.dll"
+changelog: >
+  Initial release: map any library's Latest row to a collection from the plugin dashboard, with
+  collection order, shuffle, recently added, or release date ordering. Honors the user's
+  "hide played items in Latest" setting and the client's item limit.

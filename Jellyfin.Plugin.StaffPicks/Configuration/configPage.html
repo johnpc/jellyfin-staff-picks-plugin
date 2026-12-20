@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Staff Picks</title>
+</head>
+<body>
+    <div id="StaffPicksPage" data-role="page" class="page type-interior pluginConfigurationPage">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2>Staff Picks</h2>
+                <p>
+                    Every client shows a <em>Latest &lt;Library&gt;</em> row on its home screen. Pick a
+                    collection here and that row shows the collection's items instead, on every
+                    client, with nothing to install on the client side. Libraries left on
+                    <em>Latest (default)</em> behave exactly as before.
+                </p>
+                <p class="fieldDescription">
+                    The row keeps its usual title (for example "Latest Movies"); only its contents
+                    change. Users who hide played items from Latest still do. The collection is read
+                    live, so a Smart Collection or Collection Import collection that updates itself
+                    updates the row too.
+                </p>
+                <form class="StaffPicksForm">
+                    <table class="detailTable" id="StaffPicksTable" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left">Library</th>
+                                <th style="text-align:left">Home row shows</th>
+                                <th style="text-align:left">Order</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <p class="fieldDescription" id="StaffPicksEmpty" style="display:none">
+                        No collections found. Create a collection first, then come back here.
+                    </p>
+                    <br />
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            var StaffPicks = {
+                pluginUniqueId: '37fa54ba-4761-47a1-b417-3a94a67f42dd',
+                orders: [
+                    { value: 'CollectionOrder', label: 'Collection order' },
+                    { value: 'Shuffle', label: 'Shuffle on every visit' },
+                    { value: 'RecentlyAdded', label: 'Recently added first' },
+                    { value: 'ReleaseDate', label: 'Newest release first' }
+                ]
+            };
+
+            function normalizeId(id) {
+                return (id || '').replace(/-/g, '').toLowerCase();
+            }
+
+            function makeSelect(options, value) {
+                var select = document.createElement('select');
+                select.setAttribute('is', 'emby-select');
+                options.forEach(function (o) {
+                    var opt = document.createElement('option');
+                    opt.value = o.value;
+                    opt.textContent = o.label;
+                    select.appendChild(opt);
+                });
+                select.value = value;
+                return select;
+            }
+
+            function renderRows(libraries, collections, config) {
+                var tbody = document.querySelector('#StaffPicksTable tbody');
+                tbody.innerHTML = '';
+                document.querySelector('#StaffPicksEmpty').style.display = collections.length ? 'none' : '';
+
+                var collectionOptions = [{ value: '', label: 'Latest (default)' }].concat(collections.map(function (c) {
+                    var count = c.ChildCount != null ? ' (' + c.ChildCount + ')' : '';
+                    return { value: normalizeId(c.Id), label: c.Name + count };
+                }));
+
+                libraries.forEach(function (lib) {
+                    var libId = normalizeId(lib.ItemId);
+                    var pick = (config.Picks || []).filter(function (p) { return normalizeId(p.LibraryId) === libId; })[0];
+                    var current = pick ? normalizeId(pick.CollectionId) : '';
+                    if (current && !collectionOptions.some(function (o) { return o.value === current; })) {
+                        collectionOptions.push({ value: current, label: '(missing collection ' + current.slice(0, 8) + ')' });
+                    }
+
+                    var tr = document.createElement('tr');
+                    tr.dataset.libraryId = libId;
+
+                    var name = document.createElement('td');
+                    name.textContent = lib.Name;
+                    tr.appendChild(name);
+
+                    var collectionCell = document.createElement('td');
+                    var collectionSelect = makeSelect(collectionOptions, current);
+                    collectionSelect.className = 'staffPicksCollection';
+                    collectionCell.appendChild(collectionSelect);
+                    tr.appendChild(collectionCell);
+
+                    var orderCell = document.createElement('td');
+                    var orderSelect = makeSelect(StaffPicks.orders, pick ? pick.Order : 'CollectionOrder');
+                    orderSelect.className = 'staffPicksOrder';
+                    orderSelect.disabled = !current;
+                    orderCell.appendChild(orderSelect);
+                    tr.appendChild(orderCell);
+
+                    collectionSelect.addEventListener('change', function () {
+                        orderSelect.disabled = !collectionSelect.value;
+                    });
+
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function readPicks() {
+                var picks = [];
+                Array.prototype.forEach.call(document.querySelectorAll('#StaffPicksTable tbody tr'), function (tr) {
+                    var collectionId = tr.querySelector('.staffPicksCollection').value;
+                    if (!collectionId) { return; }
+                    picks.push({
+                        LibraryId: tr.dataset.libraryId,
+                        CollectionId: collectionId,
+                        Order: tr.querySelector('.staffPicksOrder').value
+                    });
+                });
+                return picks;
+            }
+
+            function loadPage() {
+                Dashboard.showLoadingMsg();
+                var userId = ApiClient.getCurrentUserId();
+                Promise.all([
+                    ApiClient.getVirtualFolders(),
+                    ApiClient.getItems(userId, {
+                        IncludeItemTypes: 'BoxSet',
+                        Recursive: true,
+                        SortBy: 'SortName',
+                        SortOrder: 'Ascending',
+                        Fields: 'ChildCount',
+                        Limit: 500
+                    }),
+                    ApiClient.getPluginConfiguration(StaffPicks.pluginUniqueId)
+                ]).then(function (results) {
+                    renderRows(results[0] || [], (results[1] && results[1].Items) || [], results[2] || {});
+                    Dashboard.hideLoadingMsg();
+                }, function () {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert('Could not load libraries or collections.');
+                });
+            }
+
+            document.querySelector('.StaffPicksForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(StaffPicks.pluginUniqueId).then(function (config) {
+                    config.Picks = readPicks();
+                    ApiClient.updatePluginConfiguration(StaffPicks.pluginUniqueId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+
+            document.querySelector('#StaffPicksPage').addEventListener('pageshow', loadPage);
+        </script>
+    </div>
+</body>
+</html>
