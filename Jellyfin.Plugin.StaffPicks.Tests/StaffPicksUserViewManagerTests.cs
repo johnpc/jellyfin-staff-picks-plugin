@@ -208,6 +208,24 @@ public class StaffPicksUserViewManagerTests
     }
 
     [Fact]
+    public void PutsStandaloneViewsLastWhenConfigured()
+    {
+        var movies = new CollectionFolder { Id = Guid.NewGuid(), Name = "Movies" };
+        var christmas = Guid.NewGuid();
+        _config = new PluginConfiguration
+        {
+            StandaloneViewsFirst = false,
+            Picks = new[] { new StaffPick { CollectionId = christmas.ToString("N"), Title = "Staff Picks" } },
+        };
+        var viewQuery = new UserViewQuery { User = TestItems.User() };
+        _inner.GetUserViews(viewQuery).Returns(new Folder[] { movies });
+        var synthetic = new UserView { Id = christmas, Name = "Staff Picks" };
+        _children.CreateCollectionView(christmas, "Staff Picks", viewQuery.User).Returns(synthetic);
+
+        Subject().GetUserViews(viewQuery).Should().Equal(movies, synthetic);
+    }
+
+    [Fact]
     public void AnswersLatestForAStandaloneViewWithTheCollection()
     {
         var christmas = Guid.NewGuid();

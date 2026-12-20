@@ -15,7 +15,8 @@ screen. Remove it and the row goes away. Changes apply immediately, no restart.
 Two modes:
 
 - **Rows of their own** (recommended): the plugin adds a view with your name that stands for the
-  collection, ahead of your libraries so its row and tile come first. Its Latest row is the collection, it wears the collection's artwork, and opening it
+  collection, before your libraries by default (a setting flips it to after) so its row and tile
+  come first. Its Latest row is the collection, it wears the collection's artwork, and opening it
   browses the collection. Your real libraries keep their own rows. The view also shows up as a My
   Media tile and in the sidebar, like any library. Clients cannot show the row without the tile:
   hiding the view under Home settings removes the row as well. Every user gets the view; users

@@ -15,12 +15,20 @@ namespace Jellyfin.Plugin.StaffPicks.Configuration
         public PluginConfiguration()
         {
             Picks = Array.Empty<StaffPick>();
+            StandaloneViewsFirst = true;
         }
 
         /// <summary>
         /// Gets or sets the library-to-collection mappings. At most one per library is honored.
         /// </summary>
         public StaffPick[] Picks { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether standalone views go before the user's libraries
+        /// (true) or after them (false). Clients lay out tiles, sidebar entries and "Recently Added
+        /// in" rows in this single order, so it moves all three together.
+        /// </summary>
+        public bool StandaloneViewsFirst { get; set; }
 
         /// <summary>
         /// Finds the pick that answers for a view id: a library pick whose library this is, or a

@@ -54,12 +54,12 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
                 return views;
             }
 
-            // Standalone picks go first: they are the featured rows, and clients lay out tiles and
-            // "Recently Added in" rows in the order views arrive.
-            var result = new List<Folder>(views.Length + configuration.Picks.Length);
+            // Clients lay out tiles, sidebar entries and "Recently Added in" rows in the order views
+            // arrive, so the admin chooses whether standalone picks lead or trail the libraries.
+            var standalone = new List<Folder>();
             foreach (var (pick, collectionId) in configuration.StandalonePicks())
             {
-                if (result.Exists(v => v.Id == collectionId))
+                if (standalone.Exists(v => v.Id == collectionId) || Array.Exists(views, v => v.Id == collectionId))
                 {
                     continue;
                 }
@@ -71,20 +71,26 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
                     continue;
                 }
 
-                result.Add(view);
+                standalone.Add(view);
+            }
+
+            var result = new List<Folder>(views.Length + standalone.Count);
+            if (configuration.StandaloneViewsFirst)
+            {
+                result.AddRange(standalone);
             }
 
             foreach (var view in views)
             {
-                if (result.Exists(v => v.Id == view.Id))
-                {
-                    continue;
-                }
-
                 var pick = configuration.FindPick(view.Id);
                 result.Add(pick is { IsStandalone: false } && !string.IsNullOrWhiteSpace(pick.Title)
                     ? FolderCopy.Renamed(view, pick.Title.Trim())
                     : view);
+            }
+
+            if (!configuration.StandaloneViewsFirst)
+            {
+                result.AddRange(standalone);
             }
 
             return result.ToArray();

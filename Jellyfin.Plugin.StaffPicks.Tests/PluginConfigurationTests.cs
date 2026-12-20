@@ -15,6 +15,7 @@ public class PluginConfigurationTests
         var config = new PluginConfiguration();
 
         config.Picks.Should().BeEmpty();
+        config.StandaloneViewsFirst.Should().BeTrue();
         config.FindPick(Guid.NewGuid()).Should().BeNull();
     }
 

@@ -37,6 +37,16 @@
                     </table>
                     <br />
                     <button is="emby-button" type="button" id="StaffPicksAddStandalone" class="raised emby-button"><span>Add a row</span></button>
+                    <div class="checkboxContainer checkboxContainer-withDescription" style="margin-top:1em">
+                        <label class="emby-checkbox-label">
+                            <input id="StaffPicksFirst" type="checkbox" is="emby-checkbox" />
+                            <span>Show these before the libraries</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">
+                            Clients list tiles, sidebar entries and "Recently Added in" rows in one order.
+                            Checked puts your picks first in all three; unchecked puts them last.
+                        </div>
+                    </div>
                     <h3>Replace a library's row</h3>
                     <p class="fieldDescription">
                         Alternatively, swap an existing library's Latest row for a collection. Giving it a
@@ -279,6 +289,7 @@
                 ]).then(function (results) {
                     renderRows(results[0] || [], (results[1] && results[1].Items) || [], results[2] || {});
                     renderStandalone(results[2] || {});
+                    document.querySelector('#StaffPicksFirst').checked = (results[2] || {}).StandaloneViewsFirst !== false;
                     Dashboard.hideLoadingMsg();
                 }, function () {
                     Dashboard.hideLoadingMsg();
@@ -291,6 +302,7 @@
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(StaffPicks.pluginUniqueId).then(function (config) {
                     config.Picks = readStandalone().concat(readPicks());
+                    config.StandaloneViewsFirst = document.querySelector('#StaffPicksFirst').checked;
                     ApiClient.updatePluginConfiguration(StaffPicks.pluginUniqueId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });
