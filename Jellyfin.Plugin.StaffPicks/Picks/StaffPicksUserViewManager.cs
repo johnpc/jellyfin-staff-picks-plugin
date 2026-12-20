@@ -118,6 +118,11 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
                 return _inner.GetLatestItems(request, options);
             }
 
+            if (pick.IncludePlayed)
+            {
+                request.IsPlayed = null;
+            }
+
             return PickResolver.Resolve(children, request, pick.Order, item => _children.IsPlayed(item, request.User));
         }
     }

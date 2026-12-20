@@ -34,6 +34,13 @@ namespace Jellyfin.Plugin.StaffPicks.Configuration
         public string Title { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets a value indicating whether the row ignores the user's "hide played items in
+        /// Recently Added" setting and shows watched items too. A picks row is a recommendation, not
+        /// a what's-new list, so this defaults to on.
+        /// </summary>
+        public bool IncludePlayed { get; set; } = true;
+
+        /// <summary>
         /// Gets a value indicating whether this pick adds a view of its own rather than replacing a
         /// library's row.
         /// </summary>

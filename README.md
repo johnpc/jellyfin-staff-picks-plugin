@@ -50,8 +50,9 @@ inferred from its members. `GetLatestItems` for a pick's view returns the collec
 | Recently added first | What Latest normally shows, restricted to the collection |
 | Newest release first | By premiere date; undated items last |
 
-The plugin honors the per-user "hide played items from Latest" setting, the client's item limit and
-any item-type filter the client sends. If a mapped collection is deleted, the row falls back to the
+Each pick chooses whether to show watched items (default: yes, a picks row is a recommendation)
+or to honor the user's "hide played items in Recently Added" setting like a normal Latest row. The
+client's item limit and any item-type filter it sends are always honored. If a mapped collection is deleted, the row falls back to the
 normal Latest behavior and a warning is logged.
 
 ## Limits

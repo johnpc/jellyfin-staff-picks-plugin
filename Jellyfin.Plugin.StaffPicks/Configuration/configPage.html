@@ -29,6 +29,7 @@
                                 <th style="text-align:left">Collection</th>
                                 <th style="text-align:left">Row name</th>
                                 <th style="text-align:left">Order</th>
+                                <th style="text-align:left">Watched</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -49,6 +50,7 @@
                                 <th style="text-align:left">Home row shows</th>
                                 <th style="text-align:left">Order</th>
                                 <th style="text-align:left">Row name</th>
+                                <th style="text-align:left">Watched</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
@@ -78,6 +80,23 @@
 
             function normalizeId(id) {
                 return (id || '').replace(/-/g, '').toLowerCase();
+            }
+
+            function makePlayedCell(pick) {
+                var td = document.createElement('td');
+                var label = document.createElement('label');
+                label.className = 'emby-checkbox-label';
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.setAttribute('is', 'emby-checkbox');
+                cb.className = 'staffPicksIncludePlayed';
+                cb.checked = pick ? pick.IncludePlayed !== false : true;
+                label.appendChild(cb);
+                var span = document.createElement('span');
+                span.textContent = 'Show watched';
+                label.appendChild(span);
+                td.appendChild(label);
+                return td;
             }
 
             function makeSelect(options, value) {
@@ -132,6 +151,8 @@
                 orderCell.appendChild(orderSelect);
                 tr.appendChild(orderCell);
 
+                tr.appendChild(makePlayedCell(pick));
+
                 var removeCell = document.createElement('td');
                 var remove = document.createElement('button');
                 remove.type = 'button';
@@ -159,7 +180,8 @@
                         LibraryId: '',
                         CollectionId: collectionId,
                         Order: tr.querySelector('.staffPicksOrder').value,
-                        Title: tr.querySelector('.staffPicksTitle').value.trim()
+                        Title: tr.querySelector('.staffPicksTitle').value.trim(),
+                        IncludePlayed: tr.querySelector('.staffPicksIncludePlayed').checked
                     });
                 });
                 return picks;
@@ -213,6 +235,7 @@
                     titleInput.disabled = !current;
                     titleCell.appendChild(titleInput);
                     tr.appendChild(titleCell);
+                    tr.appendChild(makePlayedCell(pick));
 
                     collectionSelect.addEventListener('change', function () {
                         orderSelect.disabled = !collectionSelect.value;
@@ -232,7 +255,8 @@
                         LibraryId: tr.dataset.libraryId,
                         CollectionId: collectionId,
                         Order: tr.querySelector('.staffPicksOrder').value,
-                        Title: tr.querySelector('.staffPicksTitle').value.trim()
+                        Title: tr.querySelector('.staffPicksTitle').value.trim(),
+                        IncludePlayed: tr.querySelector('.staffPicksIncludePlayed').checked
                     });
                 });
                 return picks;

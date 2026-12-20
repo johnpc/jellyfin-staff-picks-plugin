@@ -70,11 +70,29 @@ public class StaffPicksUserViewManagerTests
     }
 
     [Fact]
+    public void ShowsPlayedItemsByDefaultEvenWhenTheUserHidesThemFromLatest()
+    {
+        var library = Guid.NewGuid();
+        var collection = Guid.NewGuid();
+        _config = ConfigFor(library, collection);
+        var query = TestItems.Query(library);
+        query.IsPlayed = false;
+        var seen = TestItems.Movie("Seen");
+        _children.GetChildren(collection, query.User).Returns(new List<BaseItem> { seen });
+        _children.IsPlayed(seen, query.User).Returns(true);
+
+        var result = Subject().GetLatestItems(query, _options);
+
+        result.Select(t => t.Item1).Should().Equal(seen);
+    }
+
+    [Fact]
     public void AsksTheSourceForPlayedStateWhenTheQueryFiltersIt()
     {
         var library = Guid.NewGuid();
         var collection = Guid.NewGuid();
         _config = ConfigFor(library, collection);
+        _config.Picks[0].IncludePlayed = false;
         var query = TestItems.Query(library);
         query.IsPlayed = false;
         var seen = TestItems.Movie("Seen");
