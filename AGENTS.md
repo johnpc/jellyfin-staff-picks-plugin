@@ -1,7 +1,9 @@
 # Staff Picks: notes for agents
 
-- One job: decorate `IUserViewManager` so a mapped library's `GetLatestItems` returns a collection's
-  items. Everything else passes through. Keep it that small.
+- One job: decorate `IUserViewManager`. `GetLatestItems` for a pick's view returns the collection's
+  items; `GetUserViews` appends a `UserView` per standalone pick (id = collection id, so browse and
+  images hit the real box set) and renames a mapped library via `FolderCopy` (never mutate the
+  cached folder). Everything else passes through. Keep it that small.
 - `PickResolver` is pure and fully tested. Jellyfin-coupled code lives in `LibraryChildrenSource`
   and `StaffPicksRegistrator`, both `[ExcludeFromCodeCoverage]`; keep logic out of them.
 - Config ids are strings (XML config, mixed Guid formats from the dashboard). Compare via

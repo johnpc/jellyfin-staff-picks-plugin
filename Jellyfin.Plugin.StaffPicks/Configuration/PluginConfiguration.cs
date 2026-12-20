@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MediaBrowser.Model.Plugins;
 
 namespace Jellyfin.Plugin.StaffPicks.Configuration
@@ -22,27 +23,47 @@ namespace Jellyfin.Plugin.StaffPicks.Configuration
         public StaffPick[] Picks { get; set; }
 
         /// <summary>
-        /// Finds the pick configured for a library, if any.
+        /// Finds the pick that answers for a view id: a library pick whose library this is, or a
+        /// standalone pick whose collection this is (standalone views carry the collection's id).
         /// </summary>
-        /// <param name="libraryId">The library (view) id a client asked Latest for.</param>
-        /// <returns>The matching pick, or null when the library keeps its normal Latest row.</returns>
-        public StaffPick? FindPick(Guid libraryId)
+        /// <param name="viewId">The view id a client asked Latest for.</param>
+        /// <returns>The matching pick, or null when the view keeps its normal Latest row.</returns>
+        public StaffPick? FindPick(Guid viewId)
         {
-            if (libraryId == Guid.Empty)
+            if (viewId == Guid.Empty)
             {
                 return null;
             }
 
             foreach (var pick in Picks)
             {
-                if (Guid.TryParse(pick.LibraryId, out var id) && id == libraryId
-                    && Guid.TryParse(pick.CollectionId, out var collection) && collection != Guid.Empty)
+                if (!Guid.TryParse(pick.CollectionId, out var collection) || collection == Guid.Empty)
+                {
+                    continue;
+                }
+
+                if (pick.IsStandalone ? collection == viewId : Guid.TryParse(pick.LibraryId, out var id) && id == viewId)
                 {
                     return pick;
                 }
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Gets the standalone picks with a usable collection id, in configured order.
+        /// </summary>
+        /// <returns>Each standalone pick paired with its parsed collection id.</returns>
+        public IEnumerable<(StaffPick Pick, Guid CollectionId)> StandalonePicks()
+        {
+            foreach (var pick in Picks)
+            {
+                if (pick.IsStandalone && Guid.TryParse(pick.CollectionId, out var collection) && collection != Guid.Empty)
+                {
+                    yield return (pick, collection);
+                }
+            }
         }
     }
 }

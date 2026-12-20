@@ -1,14 +1,17 @@
 namespace Jellyfin.Plugin.StaffPicks.Configuration
 {
     /// <summary>
-    /// One mapping: the Latest row of <see cref="LibraryId"/> shows the items of <see cref="CollectionId"/>.
+    /// One pick. With a <see cref="LibraryId"/>, that library's Latest row shows the items of
+    /// <see cref="CollectionId"/>. With no library, the collection gets a row of its own: the plugin
+    /// adds a view named <see cref="Title"/> to the user's views, whose Latest row is the collection.
     /// Ids are stored as strings because Jellyfin serializes plugin configuration as XML and the
     /// dashboard sends ids in whatever Guid format the API returned them in.
     /// </summary>
     public class StaffPick
     {
         /// <summary>
-        /// Gets or sets the library (virtual folder) whose Latest row is replaced.
+        /// Gets or sets the library (virtual folder) whose Latest row is replaced. Empty means the
+        /// collection gets a view, and a row, of its own instead.
         /// </summary>
         public string LibraryId { get; set; } = string.Empty;
 
@@ -21,5 +24,19 @@ namespace Jellyfin.Plugin.StaffPicks.Configuration
         /// Gets or sets how the collection's items are ordered in the row.
         /// </summary>
         public PickOrder Order { get; set; }
+
+        /// <summary>
+        /// Gets or sets the name clients show for the view, so the row reads "Recently Added in
+        /// {Title}". For a library pick, empty keeps the library's real name; for a standalone pick,
+        /// empty uses the collection's name. Clients use the same name for the view's home tile and
+        /// sidebar entry.
+        /// </summary>
+        public string Title { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets a value indicating whether this pick adds a view of its own rather than replacing a
+        /// library's row.
+        /// </summary>
+        public bool IsStandalone => string.IsNullOrWhiteSpace(LibraryId);
     }
 }

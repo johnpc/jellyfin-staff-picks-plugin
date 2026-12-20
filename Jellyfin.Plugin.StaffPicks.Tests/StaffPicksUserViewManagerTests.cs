@@ -131,6 +131,82 @@ public class StaffPicksUserViewManagerTests
     }
 
     [Fact]
+    public void RenamesOnlyTheMappedViewWhenThePickHasATitle()
+    {
+        var movies = new CollectionFolder { Id = Guid.NewGuid(), Name = "Movies" };
+        var shows = new CollectionFolder { Id = Guid.NewGuid(), Name = "Shows" };
+        _config = ConfigFor(movies.Id, Guid.NewGuid());
+        _config.Picks[0].Title = "  Staff Picks ";
+        var viewQuery = new UserViewQuery { User = TestItems.User() };
+        _inner.GetUserViews(viewQuery).Returns(new Folder[] { movies, shows });
+
+        var views = Subject().GetUserViews(viewQuery);
+
+        views.Select(v => v.Name).Should().Equal("Staff Picks", "Shows");
+        views[0].Id.Should().Be(movies.Id);
+        views[0].Should().NotBeSameAs(movies);
+        views[1].Should().BeSameAs(shows);
+        movies.Name.Should().Be("Movies");
+    }
+
+    [Fact]
+    public void LeavesViewsAloneWhenThePickHasNoTitle()
+    {
+        var movies = new CollectionFolder { Id = Guid.NewGuid(), Name = "Movies" };
+        _config = ConfigFor(movies.Id, Guid.NewGuid());
+        var viewQuery = new UserViewQuery { User = TestItems.User() };
+        _inner.GetUserViews(viewQuery).Returns(new Folder[] { movies });
+
+        var views = Subject().GetUserViews(viewQuery);
+
+        views[0].Should().BeSameAs(movies);
+    }
+
+    [Fact]
+    public void AppendsAViewPerStandalonePickAndSkipsDuplicatesAndMissingCollections()
+    {
+        var movies = new CollectionFolder { Id = Guid.NewGuid(), Name = "Movies" };
+        var christmas = Guid.NewGuid();
+        var gone = Guid.NewGuid();
+        _config = new PluginConfiguration
+        {
+            Picks = new[]
+            {
+                new StaffPick { CollectionId = christmas.ToString("N"), Title = "Staff Picks" },
+                new StaffPick { CollectionId = christmas.ToString("N"), Title = "Duplicate" },
+                new StaffPick { CollectionId = gone.ToString("N"), Title = "Gone" },
+            },
+        };
+        var viewQuery = new UserViewQuery { User = TestItems.User() };
+        _inner.GetUserViews(viewQuery).Returns(new Folder[] { movies });
+        var synthetic = new UserView { Id = christmas, Name = "Staff Picks" };
+        _children.CreateCollectionView(christmas, "Staff Picks").Returns(synthetic);
+        _children.CreateCollectionView(gone, "Gone").Returns((Folder?)null);
+
+        var views = Subject().GetUserViews(viewQuery);
+
+        views.Should().Equal(movies, synthetic);
+        _children.Received(1).CreateCollectionView(christmas, Arg.Any<string?>());
+    }
+
+    [Fact]
+    public void AnswersLatestForAStandaloneViewWithTheCollection()
+    {
+        var christmas = Guid.NewGuid();
+        _config = new PluginConfiguration
+        {
+            Picks = new[] { new StaffPick { CollectionId = christmas.ToString("N"), Title = "Staff Picks" } },
+        };
+        var query = TestItems.Query(christmas);
+        var elf = TestItems.Movie("Elf");
+        _children.GetChildren(christmas, query.User).Returns(new List<BaseItem> { elf });
+
+        var result = Subject().GetLatestItems(query, _options);
+
+        result.Select(t => t.Item1).Should().Equal(elf);
+    }
+
+    [Fact]
     public void RejectsANullQuery()
     {
         var act = () => Subject().GetLatestItems(null!, _options);

@@ -56,6 +56,24 @@ public class PluginConfigurationTests
     }
 
     [Fact]
+    public void StandalonePicksAnswerForTheirCollectionIdAndAreEnumerated()
+    {
+        var collection = Guid.NewGuid();
+        var config = new PluginConfiguration
+        {
+            Picks = new[]
+            {
+                new StaffPick { LibraryId = string.Empty, CollectionId = collection.ToString("N"), Title = "Staff Picks" },
+                new StaffPick { LibraryId = string.Empty, CollectionId = "junk" },
+            },
+        };
+
+        config.FindPick(collection).Should().NotBeNull();
+        config.FindPick(collection)!.IsStandalone.Should().BeTrue();
+        config.StandalonePicks().Should().ContainSingle().Which.CollectionId.Should().Be(collection);
+    }
+
+    [Fact]
     public void RoundTripsThroughXmlLikeJellyfinDoes()
     {
         var original = new PluginConfiguration

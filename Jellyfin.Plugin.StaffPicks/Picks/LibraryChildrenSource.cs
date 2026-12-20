@@ -42,6 +42,28 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         }
 
         /// <inheritdoc />
+        public Folder? CreateCollectionView(Guid collectionId, string? title)
+        {
+            if (_libraryManager.GetItemById(collectionId) is not BoxSet boxSet)
+            {
+                return null;
+            }
+
+            var name = string.IsNullOrWhiteSpace(title) ? boxSet.Name : title.Trim();
+            return new UserView
+            {
+                Id = boxSet.Id,
+                Name = name,
+                ForcedSortName = name,
+                ViewType = ViewTypeInference.Infer(boxSet.GetLinkedChildren()),
+                ImageInfos = boxSet.ImageInfos,
+                DateCreated = boxSet.DateCreated,
+                DateModified = boxSet.DateModified,
+                Path = boxSet.Path,
+            };
+        }
+
+        /// <inheritdoc />
         public bool IsPlayed(BaseItem item, User user)
         {
             var userData = _userDataManager.GetUserData(user, item);

@@ -9,24 +9,45 @@
             <div class="content-primary">
                 <h2>Staff Picks</h2>
                 <p>
-                    Every client shows a <em>Latest &lt;Library&gt;</em> row on its home screen. Pick a
-                    collection here and that row shows the collection's items instead, on every
-                    client, with nothing to install on the client side. Libraries left on
-                    <em>Latest (default)</em> behave exactly as before.
-                </p>
-                <p class="fieldDescription">
-                    The row keeps its usual title (for example "Latest Movies"); only its contents
-                    change. Users who hide played items from Latest still do. The collection is read
-                    live, so a Smart Collection or Collection Import collection that updates itself
-                    updates the row too.
+                    Put a collection on every client's home screen as a <em>Recently Added in …</em>
+                    row, with nothing to install on the client side. Users who hide played items from
+                    Latest still do. The collection is read live, so a Smart Collection or Collection
+                    Import collection that updates itself updates the row too.
                 </p>
                 <form class="StaffPicksForm">
+                    <h3>Rows of their own</h3>
+                    <p class="fieldDescription">
+                        Recommended. Each entry adds a view named as you choose, so clients show
+                        "Recently Added in Staff Picks" and your real libraries keep their own rows.
+                        The view also appears as a My Media tile and in the sidebar (users can hide the
+                        tile under Home settings); opening it browses the collection.
+                    </p>
+                    <table class="detailTable" id="StaffPicksStandalone" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left">Collection</th>
+                                <th style="text-align:left">Row name</th>
+                                <th style="text-align:left">Order</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <br />
+                    <button is="emby-button" type="button" id="StaffPicksAddStandalone" class="raised emby-button"><span>Add a row</span></button>
+                    <h3>Replace a library's row</h3>
+                    <p class="fieldDescription">
+                        Alternatively, swap an existing library's Latest row for a collection. Giving it a
+                        row name renames the library everywhere clients show it while the pick is active.
+                        Libraries left on <em>Latest (default)</em> behave exactly as before.
+                    </p>
                     <table class="detailTable" id="StaffPicksTable" style="width:100%">
                         <thead>
                             <tr>
                                 <th style="text-align:left">Library</th>
                                 <th style="text-align:left">Home row shows</th>
                                 <th style="text-align:left">Order</th>
+                                <th style="text-align:left">Row name</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
@@ -71,19 +92,91 @@
                 return select;
             }
 
+            var collectionChoices = [];
+
+            function collectionLabel(c) {
+                var count = c.ChildCount != null ? ' (' + c.ChildCount + ')' : '';
+                return c.Name + count;
+            }
+
+            function addStandaloneRow(pick) {
+                var tbody = document.querySelector('#StaffPicksStandalone tbody');
+                var current = pick ? normalizeId(pick.CollectionId) : (collectionChoices[0] ? collectionChoices[0].value : '');
+                var options = collectionChoices.slice();
+                if (current && !options.some(function (o) { return o.value === current; })) {
+                    options.push({ value: current, label: '(missing collection ' + current.slice(0, 8) + ')' });
+                }
+
+                var tr = document.createElement('tr');
+
+                var collectionCell = document.createElement('td');
+                var collectionSelect = makeSelect(options, current);
+                collectionSelect.className = 'staffPicksCollection';
+                collectionCell.appendChild(collectionSelect);
+                tr.appendChild(collectionCell);
+
+                var titleCell = document.createElement('td');
+                var titleInput = document.createElement('input');
+                titleInput.setAttribute('is', 'emby-input');
+                titleInput.type = 'text';
+                titleInput.className = 'staffPicksTitle';
+                titleInput.placeholder = 'Staff Picks';
+                titleInput.value = pick && pick.Title ? pick.Title : 'Staff Picks';
+                titleCell.appendChild(titleInput);
+                tr.appendChild(titleCell);
+
+                var orderCell = document.createElement('td');
+                var orderSelect = makeSelect(StaffPicks.orders, pick ? pick.Order : 'CollectionOrder');
+                orderSelect.className = 'staffPicksOrder';
+                orderCell.appendChild(orderSelect);
+                tr.appendChild(orderCell);
+
+                var removeCell = document.createElement('td');
+                var remove = document.createElement('button');
+                remove.type = 'button';
+                remove.setAttribute('is', 'emby-button');
+                remove.className = 'raised emby-button';
+                remove.textContent = 'Remove';
+                remove.addEventListener('click', function () { tr.remove(); });
+                removeCell.appendChild(remove);
+                tr.appendChild(removeCell);
+
+                tbody.appendChild(tr);
+            }
+
+            function renderStandalone(config) {
+                document.querySelector('#StaffPicksStandalone tbody').innerHTML = '';
+                (config.Picks || []).filter(function (p) { return !p.LibraryId; }).forEach(addStandaloneRow);
+            }
+
+            function readStandalone() {
+                var picks = [];
+                Array.prototype.forEach.call(document.querySelectorAll('#StaffPicksStandalone tbody tr'), function (tr) {
+                    var collectionId = tr.querySelector('.staffPicksCollection').value;
+                    if (!collectionId) { return; }
+                    picks.push({
+                        LibraryId: '',
+                        CollectionId: collectionId,
+                        Order: tr.querySelector('.staffPicksOrder').value,
+                        Title: tr.querySelector('.staffPicksTitle').value.trim()
+                    });
+                });
+                return picks;
+            }
+
             function renderRows(libraries, collections, config) {
                 var tbody = document.querySelector('#StaffPicksTable tbody');
                 tbody.innerHTML = '';
                 document.querySelector('#StaffPicksEmpty').style.display = collections.length ? 'none' : '';
 
-                var collectionOptions = [{ value: '', label: 'Latest (default)' }].concat(collections.map(function (c) {
-                    var count = c.ChildCount != null ? ' (' + c.ChildCount + ')' : '';
-                    return { value: normalizeId(c.Id), label: c.Name + count };
-                }));
+                collectionChoices = collections.map(function (c) {
+                    return { value: normalizeId(c.Id), label: collectionLabel(c) };
+                });
+                var collectionOptions = [{ value: '', label: 'Latest (default)' }].concat(collectionChoices);
 
                 libraries.forEach(function (lib) {
                     var libId = normalizeId(lib.ItemId);
-                    var pick = (config.Picks || []).filter(function (p) { return normalizeId(p.LibraryId) === libId; })[0];
+                    var pick = (config.Picks || []).filter(function (p) { return p.LibraryId && normalizeId(p.LibraryId) === libId; })[0];
                     var current = pick ? normalizeId(pick.CollectionId) : '';
                     if (current && !collectionOptions.some(function (o) { return o.value === current; })) {
                         collectionOptions.push({ value: current, label: '(missing collection ' + current.slice(0, 8) + ')' });
@@ -109,8 +202,20 @@
                     orderCell.appendChild(orderSelect);
                     tr.appendChild(orderCell);
 
+                    var titleCell = document.createElement('td');
+                    var titleInput = document.createElement('input');
+                    titleInput.setAttribute('is', 'emby-input');
+                    titleInput.type = 'text';
+                    titleInput.className = 'staffPicksTitle';
+                    titleInput.placeholder = lib.Name;
+                    titleInput.value = pick && pick.Title ? pick.Title : '';
+                    titleInput.disabled = !current;
+                    titleCell.appendChild(titleInput);
+                    tr.appendChild(titleCell);
+
                     collectionSelect.addEventListener('change', function () {
                         orderSelect.disabled = !collectionSelect.value;
+                        titleInput.disabled = !collectionSelect.value;
                     });
 
                     tbody.appendChild(tr);
@@ -125,7 +230,8 @@
                     picks.push({
                         LibraryId: tr.dataset.libraryId,
                         CollectionId: collectionId,
-                        Order: tr.querySelector('.staffPicksOrder').value
+                        Order: tr.querySelector('.staffPicksOrder').value,
+                        Title: tr.querySelector('.staffPicksTitle').value.trim()
                     });
                 });
                 return picks;
@@ -147,6 +253,7 @@
                     ApiClient.getPluginConfiguration(StaffPicks.pluginUniqueId)
                 ]).then(function (results) {
                     renderRows(results[0] || [], (results[1] && results[1].Items) || [], results[2] || {});
+                    renderStandalone(results[2] || {});
                     Dashboard.hideLoadingMsg();
                 }, function () {
                     Dashboard.hideLoadingMsg();
@@ -158,7 +265,7 @@
                 e.preventDefault();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(StaffPicks.pluginUniqueId).then(function (config) {
-                    config.Picks = readPicks();
+                    config.Picks = readStandalone().concat(readPicks());
                     ApiClient.updatePluginConfiguration(StaffPicks.pluginUniqueId, config).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });
@@ -166,6 +273,7 @@
                 return false;
             });
 
+            document.querySelector('#StaffPicksAddStandalone').addEventListener('click', function () { addStandaloneRow(null); });
             document.querySelector('#StaffPicksPage').addEventListener('pageshow', loadPage);
         </script>
     </div>

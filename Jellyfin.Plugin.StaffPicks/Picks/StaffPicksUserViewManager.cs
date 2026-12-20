@@ -12,9 +12,10 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.StaffPicks.Picks
 {
     /// <summary>
-    /// Decorates Jellyfin's <see cref="IUserViewManager"/>. Every call passes straight through except
-    /// <see cref="GetLatestItems"/> for a library the admin mapped to a collection, which answers with
-    /// that collection's items instead. Clients never know: they asked for Latest and got cards.
+    /// Decorates Jellyfin's <see cref="IUserViewManager"/>. Calls pass straight through except where
+    /// the admin configured a pick: <see cref="GetLatestItems"/> for a pick's view answers with the
+    /// collection's items, and <see cref="GetUserViews"/> renames a mapped library when the pick has a
+    /// title and appends a view per standalone pick, so clients show "Recently Added in {Title}".
     /// </summary>
     public sealed class StaffPicksUserViewManager : IUserViewManager
     {
@@ -45,7 +46,40 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         /// <inheritdoc />
         public Folder[] GetUserViews(UserViewQuery query)
         {
-            return _inner.GetUserViews(query);
+            var views = _inner.GetUserViews(query);
+            var configuration = _configuration();
+            if (configuration.Picks.Length == 0)
+            {
+                return views;
+            }
+
+            var result = new List<Folder>(views.Length + configuration.Picks.Length);
+            foreach (var view in views)
+            {
+                var pick = configuration.FindPick(view.Id);
+                result.Add(pick is { IsStandalone: false } && !string.IsNullOrWhiteSpace(pick.Title)
+                    ? FolderCopy.Renamed(view, pick.Title.Trim())
+                    : view);
+            }
+
+            foreach (var (pick, collectionId) in configuration.StandalonePicks())
+            {
+                if (result.Exists(v => v.Id == collectionId))
+                {
+                    continue;
+                }
+
+                var view = _children.CreateCollectionView(collectionId, pick.Title);
+                if (view is null)
+                {
+                    _logger.LogWarning("Staff Picks: standalone collection {CollectionId} no longer exists; skipping its view", collectionId);
+                    continue;
+                }
+
+                result.Add(view);
+            }
+
+            return result.ToArray();
         }
 
         /// <inheritdoc />

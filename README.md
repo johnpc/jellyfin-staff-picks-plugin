@@ -8,9 +8,19 @@ Every Jellyfin client (web, Android TV, iOS, Roku, third-party apps) builds the 
 with the contents of a collection instead. Clients don't know the difference, so there is nothing
 to install on the client, no browser JavaScript injection, and no placeholder library to create.
 
-Install it and nothing changes. In the plugin dashboard, map a library to a collection and that
-library's Latest row shows the collection. Clear the mapping and the row goes back to normal.
-Changes apply immediately, no restart.
+Install it and nothing changes. In the plugin dashboard, add a row for a collection and name it,
+and every client shows "Recently Added in Staff Picks" (or whatever you called it) on the home
+screen. Remove it and the row goes away. Changes apply immediately, no restart.
+
+Two modes:
+
+- **Rows of their own** (recommended): the plugin adds a view with your name that stands for the
+  collection. Its Latest row is the collection, it wears the collection's artwork, and opening it
+  browses the collection. Your real libraries keep their own rows. The view also shows up as a My
+  Media tile and in the sidebar, like any library; users can hide the tile under Home settings.
+- **Replace a library's row**: swap an existing library's Latest row for a collection instead.
+  Optionally rename it, which renames that library everywhere clients show it while the pick is
+  active.
 
 ## Why
 
@@ -23,10 +33,13 @@ the family.
 
 ## How it works
 
-Jellyfin's Latest Media endpoint delegates to the server's `IUserViewManager`. Plugin service
-registration runs after the server's own, so Staff Picks wraps that service in a decorator. Every
-call passes straight through except `GetLatestItems` for a mapped library, which returns the
-collection's items (filtered to what the requesting user may see) in the order you chose:
+Clients build their home rows from two server calls: the user's views (one "Recently Added in X"
+row per view, named after the view) and Latest Media per view. Both delegate to the server's
+`IUserViewManager`. Plugin service registration runs after the server's own, so Staff Picks wraps
+that service in a decorator. `GetUserViews` appends one view per standalone pick, carrying the
+collection's id so browsing and images resolve to the real collection, with a library type
+inferred from its members. `GetLatestItems` for a pick's view returns the collection's items
+(filtered to what the requesting user may see) in the order you chose:
 
 | Order | Meaning |
 |---|---|
@@ -41,9 +54,11 @@ normal Latest behavior and a warning is logged.
 
 ## Limits
 
-- The row keeps its usual title ("Latest Movies"). The title is assembled client-side from the
-  library name and no server plugin can change it.
-- One pick per library. The row replaces Latest; it does not add a second row.
+- The "Recently Added in" prefix is the client's own string; the plugin controls only the name
+  after it.
+- A standalone view cannot be hidden from the sidebar server-side; clients list every view.
+- Client library pages assume a real library behind a view. Browsing and Latest work against a
+  collection; tabs like Genres or Suggestions may come up empty.
 - Needs Jellyfin 12.4 or newer. Because the plugin wraps a server service, a future Jellyfin major
   may require a plugin update.
 

@@ -20,6 +20,15 @@ namespace Jellyfin.Plugin.StaffPicks.Picks
         IReadOnlyList<BaseItem>? GetChildren(Guid collectionId, User user);
 
         /// <summary>
+        /// Builds a view that stands for a collection: same id as the collection (so browsing and
+        /// images resolve to it), the given name, and a view type inferred from its members.
+        /// </summary>
+        /// <param name="collectionId">The box set id.</param>
+        /// <param name="title">The view name; null or blank uses the collection's own name.</param>
+        /// <returns>The view, or null when the collection does not exist.</returns>
+        Folder? CreateCollectionView(Guid collectionId, string? title);
+
+        /// <summary>
         /// Gets whether a user has played an item.
         /// </summary>
         /// <param name="item">The item.</param>
