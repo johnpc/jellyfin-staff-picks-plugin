@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.0.0.2",
+        "changelog": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/tag/0.0.0.2",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/download/0.0.0.2/jellyfin-staff-picks-plugin-0.0.0.2.zip",
+        "checksum": "9893134a7e337b0379be734ad62e0918",
+        "timestamp": "2026-12-20T21:12:04Z"
+      },
+      {
         "version": "0.0.0.1",
         "changelog": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/tag/0.0.0.1",
         "targetAbi": "12.4.0.0",
