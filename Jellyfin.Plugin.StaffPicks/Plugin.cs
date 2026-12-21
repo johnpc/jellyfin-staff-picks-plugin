@@ -40,7 +40,7 @@ namespace Jellyfin.Plugin.StaffPicks
 
         /// <inheritdoc />
         public override string Description =>
-            "Replace any library's Latest home row with a collection of your choosing, on every client.";
+            "Put a collection on every client's home screen as its own \"Recently Added in …\" row.";
 
         /// <summary>
         /// Gets the current plugin configuration, or defaults if the plugin is not loaded.

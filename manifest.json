@@ -2,8 +2,8 @@
   {
     "guid": "37fa54ba-4761-47a1-b417-3a94a67f42dd",
     "name": "Staff Picks",
-    "overview": "Replace any library's Latest home row with a collection of your choosing, on every client.",
-    "description": "Staff Picks lets a Jellyfin admin swap the 'Latest <Library>' home-screen row for the contents of a collection (for example a Christmas movies collection in December). It works by answering the server's own Latest Media query, so every client that shows that row (web, Android TV, iOS, Roku, third-party apps) shows the picks with no client changes, no browser injection, and no placeholder libraries. Installing the plugin changes nothing until a library is mapped in the dashboard; unmapped libraries keep their normal Latest row.",
+    "overview": "Put a collection on every client's home screen as its own \"Recently Added in …\" row.",
+    "description": "Staff Picks adds a home-screen row for any collection, on every Jellyfin client, with no client changes, browser scripts or placeholder libraries. Name the row, choose its order, decide whether watched items show, and place it before or after your libraries. The row reads the collection live, so self-maintaining collections (Collection Import, Smart Collections) keep it fresh. It can also replace an existing library's Latest row instead. Installing changes nothing until you add a pick in the dashboard.",
     "owner": "johnpc",
     "category": "General",
     "versions": [
