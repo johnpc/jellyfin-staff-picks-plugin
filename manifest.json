@@ -2,11 +2,19 @@
   {
     "guid": "37fa54ba-4761-47a1-b417-3a94a67f42dd",
     "name": "Staff Picks",
-    "overview": "Put a collection on every client's home screen as its own \"Recently Added in …\" row.",
+    "overview": "Put a collection on every client's home screen as its own \"Recently Added in \u2026\" row.",
     "description": "Staff Picks adds a home-screen row for any collection, on every Jellyfin client, with no client changes, browser scripts or placeholder libraries. Name the row, choose its order, decide whether watched items show, and place it before or after your libraries. The row reads the collection live, so self-maintaining collections (Collection Import, Smart Collections) keep it fresh. It can also replace an existing library's Latest row instead. Installing changes nothing until you add a pick in the dashboard.",
     "owner": "johnpc",
     "category": "General",
     "versions": [
+      {
+        "version": "0.0.0.7",
+        "changelog": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/tag/0.0.0.7",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/download/0.0.0.7/jellyfin-staff-picks-plugin-0.0.0.7.zip",
+        "checksum": "4c2fe7af27c0894937c3f3388d471ca5",
+        "timestamp": "2026-12-21T23:44:21Z"
+      },
       {
         "version": "0.0.0.6",
         "changelog": "https://github.com/johnpc/jellyfin-staff-picks-plugin/releases/tag/0.0.0.6",
